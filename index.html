@@ -1,0 +1,382 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Jurnal Pembelajaran Generator Pro</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+
+        :root {
+            --primary-color: #1e3a8a;
+            --secondary-color: #fbbf24;
+            --accent-border: #ef4444;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f3f4f6;
+        }
+
+        .journal-page {
+            width: 210mm;
+            min-height: 297mm;
+            padding: 25mm 20mm;
+            margin: 20px auto;
+            background: white;
+            box-shadow: 0 0 15px rgba(0,0,0,0.2);
+            position: relative;
+            overflow: hidden;
+            box-sizing: border-box;
+            color: #000;
+        }
+
+        /* Frame dekoratif dinamis */
+        .journal-page::before {
+            content: '';
+            position: absolute;
+            top: 0; left: 0; right: 0; bottom: 0;
+            border: 2px solid var(--primary-color);
+            pointer-events: none;
+            margin: 10mm;
+        }
+
+        .corner-decoration {
+            position: absolute;
+            width: 100px;
+            height: 100px;
+            pointer-events: none;
+            z-index: 20;
+        }
+
+        .top-left {
+            top: 0; left: 0;
+            border-top: 20px solid var(--primary-color);
+            border-left: 20px solid var(--primary-color);
+            opacity: 0.8;
+            clip-path: polygon(0 0, 100% 0, 0 100%);
+        }
+
+        .bottom-right {
+            bottom: 0; right: 0;
+            border-bottom: 20px solid var(--secondary-color);
+            border-right: 20px solid var(--secondary-color);
+            clip-path: polygon(100% 100%, 0 100%, 100% 0);
+        }
+
+        .feedback-box {
+            border: 1px solid #000;
+            padding: 15px;
+            margin-bottom: 20px;
+            display: flex;
+            gap: 15px;
+            align-items: flex-start;
+        }
+
+        .feedback-photo-frame {
+            width: 80px;
+            height: 100px;
+            background: #eee;
+            border: 3px solid var(--accent-border);
+            flex-shrink: 0;
+            overflow: hidden;
+        }
+
+        .feedback-photo-frame img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        @media print {
+            body { background: none; padding: 0; }
+            .no-print { display: none; }
+            .journal-page { margin: 0; box-shadow: none; width: 100%; height: 100%; page-break-after: always; }
+        }
+
+        .loading-overlay {
+            background: rgba(255, 255, 255, 0.95);
+            display: none;
+            position: fixed;
+            inset: 0;
+            z-index: 100;
+            align-items: center;
+            justify-content: center;
+            flex-direction: column;
+        }
+    </style>
+</head>
+<body class="p-4 md:p-8">
+
+    <div id="loading" class="loading-overlay">
+        <div class="animate-spin rounded-full h-16 w-16 border-t-4 border-blue-600 mb-4"></div>
+        <p class="text-lg font-semibold text-blue-800">Menyusun Jurnal...</p>
+    </div>
+
+    <div class="max-w-[1400px] mx-auto">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+            
+            <!-- Sidebar Form -->
+            <div class="lg:col-span-4 space-y-4 no-print">
+                <div class="bg-white p-5 rounded-xl shadow-sm border border-gray-200">
+                    <h2 class="text-lg font-bold mb-4 text-gray-800 border-b pb-2">1. Identitas & Desain</h2>
+                    
+                    <div class="space-y-3">
+                        <div class="grid grid-cols-2 gap-2">
+                            <div>
+                                <label class="text-[10px] font-bold text-gray-400 uppercase">Warna Utama</label>
+                                <input type="color" id="color-primary" value="#1e3a8a" class="w-full h-8 cursor-pointer rounded">
+                            </div>
+                            <div>
+                                <label class="text-[10px] font-bold text-gray-400 uppercase">Warna Aksen</label>
+                                <input type="color" id="color-secondary" value="#fbbf24" class="w-full h-8 cursor-pointer rounded">
+                            </div>
+                        </div>
+                        
+                        <input type="text" id="nama" class="w-full p-2 text-sm border rounded" placeholder="Nama Lengkap & Gelar">
+                        <input type="text" id="nim" class="w-full p-2 text-sm border rounded" placeholder="NIM">
+                        <input type="text" id="bidang" class="w-full p-2 text-sm border rounded" placeholder="Bidang Studi (Pendidikan Jasmani)">
+                        
+                        <!-- Input PPG & Kampus Baru -->
+                        <div class="grid grid-cols-1 gap-2">
+                            <input type="text" id="ppg-tahap" class="w-full p-2 text-sm border rounded" placeholder="PPG GURU TERTENTU TAHAP 2">
+                            <input type="text" id="univ" class="w-full p-2 text-sm border rounded" placeholder="UNIVERSITAS NUSANTARA">
+                            <input type="text" id="tahun" class="w-full p-2 text-sm border rounded" placeholder="TAHUN 2025" value="2025">
+                        </div>
+                        
+                        <div>
+                            <label class="text-[10px] font-bold text-gray-400 uppercase">Foto Profil Jurnal (Cover)</label>
+                            <input type="file" id="foto-main" accept="image/*" class="w-full text-xs">
+                        </div>
+                    </div>
+
+                    <h2 class="text-lg font-bold mt-6 mb-4 text-gray-800 border-b pb-2">2. Rekan Sejawat (Umpan Balik)</h2>
+                    <div class="space-y-4">
+                        <div class="p-3 bg-gray-50 rounded border">
+                            <input type="text" id="rekan1-nama" class="w-full p-2 text-sm border rounded mb-2" placeholder="Nama Rekan 1">
+                            <input type="file" id="rekan1-foto" accept="image/*" class="text-[10px]">
+                        </div>
+                        <div class="p-3 bg-gray-50 rounded border">
+                            <input type="text" id="rekan2-nama" class="w-full p-2 text-sm border rounded mb-2" placeholder="Nama Rekan 2">
+                            <input type="file" id="rekan2-foto" accept="image/*" class="text-[10px]">
+                        </div>
+                    </div>
+
+                    <h2 class="text-lg font-bold mt-6 mb-4 text-gray-800 border-b pb-2">3. Konten Jurnal</h2>
+                    <textarea id="topik" class="w-full p-2 text-sm border rounded h-20" placeholder="Topik Jurnal (Contoh: Pembelajaran Sosial Emosional)"></textarea>
+
+                    <button onclick="generateJurnal()" class="w-full mt-6 bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 rounded-lg shadow-md transition">
+                        PROSES JURNAL AI
+                    </button>
+                    <button onclick="window.print()" class="w-full mt-2 bg-gray-100 py-2 text-sm font-semibold rounded-lg border hover:bg-gray-200">
+                        SIMPAN PDF
+                    </button>
+                </div>
+            </div>
+
+            <!-- Preview Area -->
+            <div id="preview-area" class="lg:col-span-8 bg-gray-400 p-4 rounded-xl min-h-screen overflow-y-auto">
+                <!-- Cover -->
+                <div class="journal-page" id="page-cover">
+                    <div class="corner-decoration top-left"></div>
+                    <div class="corner-decoration bottom-right"></div>
+                    
+                    <div class="text-center mt-20">
+                        <h1 class="text-3xl font-bold uppercase tracking-widest mb-12" id="out-judul">JURNAL PEMBELAJARAN</h1>
+                        <h2 class="text-xl font-bold uppercase max-w-lg mx-auto leading-relaxed mb-16" id="out-topik-cover">
+                            MODUL PEMBELAJARAN
+                        </h2>
+
+                        <div class="mb-16">
+                            <img id="img-main-preview" src="https://via.placeholder.com/150x200?text=FOTO+UTAMA" class="mx-auto w-44 h-56 object-cover border-4 border-red-600 shadow-md">
+                        </div>
+
+                        <div class="space-y-4 text-left inline-block mb-20">
+                            <p class="font-bold">DI SUSUN OLEH:</p>
+                            <table class="font-bold text-sm">
+                                <tr><td class="pr-8 py-1">NAMA</td><td>: <span id="out-nama">-</span></td></tr>
+                                <tr><td class="pr-8 py-1">NIM</td><td>: <span id="out-nim">-</span></td></tr>
+                                <tr><td class="pr-8 py-1">BIDANG STUDI</td><td>: <span id="out-bidang">-</span></td></tr>
+                            </table>
+                        </div>
+
+                        <!-- Footer Cover Gabungan -->
+                        <div class="mt-auto font-bold uppercase space-y-1">
+                            <p id="out-ppg-val">PROGRAM PPG</p>
+                            <p id="out-univ-val">NAMA INSTANSI</p>
+                            <p id="out-tahun-val">TAHUN 2025</p>
+                        </div>
+                    </div>
+                </div>
+
+                <div id="dynamic-pages"></div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const apiKey = "";
+        let imagesData = { main: null, rekan1: null, rekan2: null };
+
+        // Handle Image Previews
+        function setupImagePreview(id, key, targetId) {
+            const input = document.getElementById(id);
+            if(input) {
+                input.addEventListener('change', function(e) {
+                    const reader = new FileReader();
+                    reader.onload = function() {
+                        imagesData[key] = reader.result;
+                        if(targetId) document.getElementById(targetId).src = reader.result;
+                    }
+                    if(e.target.files[0]) reader.readAsDataURL(e.target.files[0]);
+                });
+            }
+        }
+        setupImagePreview('foto-main', 'main', 'img-main-preview');
+        setupImagePreview('rekan1-foto', 'rekan1');
+        setupImagePreview('rekan2-foto', 'rekan2');
+
+        // Handle Color Changes
+        document.getElementById('color-primary').addEventListener('input', (e) => {
+            document.documentElement.style.setProperty('--primary-color', e.target.value);
+        });
+        document.getElementById('color-secondary').addEventListener('input', (e) => {
+            document.documentElement.style.setProperty('--secondary-color', e.target.value);
+        });
+
+        async function generateJurnal() {
+            const data = {
+                nama: document.getElementById('nama').value || "-",
+                nim: document.getElementById('nim').value || "-",
+                bidang: document.getElementById('bidang').value || "-",
+                ppg: document.getElementById('ppg-tahap').value || "PPG GURU TERTENTU",
+                univ: document.getElementById('univ').value || "UNIVERSITAS NUSANTARA",
+                tahun: document.getElementById('tahun').value || "2025",
+                topik: document.getElementById('topik').value,
+                rekan1: document.getElementById('rekan1-nama').value || "Rekan Sejawat 1",
+                rekan2: document.getElementById('rekan2-nama').value || "Rekan Sejawat 2"
+            };
+
+            if(!data.topik) return alert("Harap isi topik jurnal terlebih dahulu!");
+
+            document.getElementById('loading').style.display = 'flex';
+
+            // Update UI Cover
+            document.getElementById('out-nama').textContent = data.nama.toUpperCase();
+            document.getElementById('out-nim').textContent = data.nim;
+            document.getElementById('out-bidang').textContent = data.bidang.toUpperCase();
+            document.getElementById('out-topik-cover').textContent = data.topik.toUpperCase();
+            
+            // Footer UI Update
+            document.getElementById('out-ppg-val').textContent = data.ppg.toUpperCase();
+            document.getElementById('out-univ-val').textContent = data.univ.toUpperCase();
+            document.getElementById('out-tahun-val').textContent = "TAHUN " + data.tahun;
+
+            const systemPrompt = `Anda adalah ahli penyusun jurnal PPG Guru Tertentu. 
+            Buatlah konten jurnal yang formal, mendalam, dan tanpa simbol bintang (**). 
+            Gunakan bahasa Indonesia yang mengalir (human-like).
+            Sertakan pula 2 komentar umpan balik yang berbeda untuk rekan ${data.rekan1} dan ${data.rekan2}.
+            Berikan output dalam format JSON.`;
+
+            const userQuery = `Buat jurnal lengkap tentang: ${data.topik}. Penulis: ${data.nama}. Rekan Sejawat: ${data.rekan1} dan ${data.rekan2}.`;
+
+            try {
+                const response = await fetchAI(systemPrompt, userQuery);
+                renderPages(response, data);
+                document.getElementById('preview-area').scrollTop = document.getElementById('page-cover').offsetHeight;
+            } catch (error) {
+                console.error(error);
+                alert("Terjadi kesalahan teknis dengan AI.");
+            } finally {
+                document.getElementById('loading').style.display = 'none';
+            }
+        }
+
+        async function fetchAI(systemPrompt, userQuery) {
+            const payload = {
+                contents: [{ parts: [{ text: userQuery }] }],
+                systemInstruction: { parts: [{ text: systemPrompt }] },
+                generationConfig: {
+                    responseMimeType: "application/json",
+                    responseSchema: {
+                        type: "OBJECT",
+                        properties: {
+                            content: {
+                                type: "ARRAY",
+                                items: {
+                                    type: "OBJECT",
+                                    properties: { title: { type: "STRING" }, text: { type: "STRING" } }
+                                }
+                            },
+                            fb1: { type: "STRING" },
+                            fb2: { type: "STRING" }
+                        }
+                    }
+                }
+            };
+            const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-09-2025:generateContent?key=${apiKey}`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(payload)
+            });
+            const result = await res.json();
+            return JSON.parse(result.candidates[0].content.parts[0].text);
+        }
+
+        function renderPages(data, inputs) {
+            const container = document.getElementById('dynamic-pages');
+            container.innerHTML = "";
+            
+            // Render Konten Jurnal
+            let journalHtml = "";
+            data.content.forEach((s, idx) => {
+                journalHtml += `<div class="mb-8">
+                    <h3 class="text-lg font-bold mb-3 uppercase" style="color:var(--primary-color)">${s.title}</h3>
+                    <p class="text-sm leading-relaxed text-justify whitespace-pre-line">${s.text}</p>
+                </div>`;
+                
+                // Pisahkan halaman setiap 2 atau 3 section agar rapi
+                if ((idx + 1) % 2 === 0 && idx !== data.content.length - 1) {
+                    container.appendChild(createPage(journalHtml));
+                    journalHtml = "";
+                }
+            });
+            if(journalHtml) container.appendChild(createPage(journalHtml));
+
+            // Render Halaman Umpan Balik
+            const feedbackHtml = `
+                <h2 class="text-xl font-bold mb-10 text-center uppercase border-b-2 border-black pb-2">Umpan Balik Rekan Sejawat</h2>
+                
+                <div class="feedback-box">
+                    <div class="feedback-photo-frame">
+                        <img src="${imagesData.rekan1 || 'https://via.placeholder.com/80x100?text=FOTO'}">
+                    </div>
+                    <div class="flex-1">
+                        <p class="font-bold border-b border-black mb-2 text-center text-sm">${inputs.rekan1.toUpperCase()}</p>
+                        <p class="text-xs italic leading-relaxed text-justify">"${data.fb1}"</p>
+                    </div>
+                </div>
+
+                <div class="feedback-box mt-10">
+                    <div class="feedback-photo-frame">
+                        <img src="${imagesData.rekan2 || 'https://via.placeholder.com/80x100?text=FOTO'}">
+                    </div>
+                    <div class="flex-1">
+                        <p class="font-bold border-b border-black mb-2 text-center text-sm">${inputs.rekan2.toUpperCase()}</p>
+                        <p class="text-xs italic leading-relaxed text-justify">"${data.fb2}"</p>
+                    </div>
+                </div>
+            `;
+            container.appendChild(createPage(feedbackHtml));
+        }
+
+        function createPage(content) {
+            const div = document.createElement('div');
+            div.className = "journal-page mb-8";
+            div.innerHTML = `<div class="corner-decoration top-left"></div><div class="corner-decoration bottom-right"></div><div class="relative z-10">${content}</div>`;
+            return div;
+        }
+    </script>
+</body>
+</html>
